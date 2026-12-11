@@ -1,122 +1,62 @@
-# wxcloudrun-express
+# chess-backend
 
-[![GitHub license](https://img.shields.io/github/license/WeixinCloud/wxcloudrun-express)](https://github.com/WeixinCloud/wxcloudrun-express)
-![GitHub package.json dependency version (prod)](https://img.shields.io/github/package-json/dependency-version/WeixinCloud/wxcloudrun-express/express)
-![GitHub package.json dependency version (prod)](https://img.shields.io/github/package-json/dependency-version/WeixinCloud/wxcloudrun-express/sequelize)
+情侣棋微信小游戏（M4）的云托管服务端。Phase 1a 仅包含服务骨架与健康检查，棋局、社交等业务接口在 Phase 1b 迁入。
 
-微信云托管 Node.js Express 框架模版，实现简单的计数器读写接口，使用云托管 MySQL 读写、记录计数值。
-
-![](https://qcloudimg.tencent-cloud.cn/raw/be22992d297d1b9a1a5365e606276781.png)
-
-## 快速开始
-
-前往 [微信云托管快速开始页面](https://cloud.weixin.qq.com/cloudrun/onekey)，选择相应语言的模板，根据引导完成部署。
-
-## 本地调试
-下载代码在本地调试，请参考[微信云托管本地调试指南](https://developers.weixin.qq.com/miniprogram/dev/wxcloudrun/src/guide/debug/)
-
-## 实时开发
-代码变动时，不需要重新构建和启动容器，即可查看变动后的效果。请参考[微信云托管实时开发指南](https://developers.weixin.qq.com/miniprogram/dev/wxcloudrun/src/guide/debug/dev.html)
-
-## Dockerfile最佳实践
-请参考[如何提高项目构建效率](https://developers.weixin.qq.com/miniprogram/dev/wxcloudrun/src/scene/build/speed.html)
-
-## 项目结构说明
+## 目录
 
 ```
 .
+├── src/
+│   ├── main.ts       # 启动、监听、优雅退出
+│   ├── config.ts     # 环境变量解析
+│   ├── database.ts   # MySQL 连接池
+│   └── http.ts       # HTTP 路由与 /health、/ready
 ├── Dockerfile
-├── README.md
 ├── container.config.json
-├── db.js
-├── index.js
-├── index.html
-├── package.json
+├── tsconfig.json
+├── .env.example
+└── package.json
 ```
 
-- `index.js`：项目入口，实现主要的读写 API
-- `db.js`：数据库相关实现，使用 `sequelize` 作为 ORM
-- `index.html`：首页代码
-- `package.json`：Node.js 项目定义文件
-- `container.config.json`：模板部署「服务设置」初始化配置（二开请忽略）
-- `Dockerfile`：容器配置文件
+## 环境变量
 
-## 服务 API 文档
+| 变量 | 必填 | 说明 |
+| --- | --- | --- |
+| `MYSQL_ADDRESS` | 是 | MySQL 地址，格式 `host:port`；多个地址用 `;` 或 `,` 分隔时取第一个 |
+| `MYSQL_USERNAME` | 是 | MySQL 用户名 |
+| `MYSQL_PASSWORD` | 是 | MySQL 密码，仅放云托管控制台，不写入仓库 |
+| `MYSQL_DATABASE` | 否 | 库名，默认 `nodejs_demo` |
+| `M3_HOST` | 否 | 监听地址，本地默认 `127.0.0.1`；容器内为 `0.0.0.0` |
+| `M3_PORT` | 否 | 监听端口，默认读 `PORT`，再默认 `80` |
 
-### `GET /api/count`
+## 本地调试
 
-获取当前计数
-
-#### 请求参数
-
-无
-
-#### 响应结果
-
-- `code`：错误码
-- `data`：当前计数值
-
-##### 响应结果示例
-
-```json
-{
-  "code": 0,
-  "data": 42
-}
+```bash
+npm ci
+npm run build
+MYSQL_ADDRESS=127.0.0.1:3306 MYSQL_USERNAME=root MYSQL_PASSWORD=... \
+  M3_PORT=8080 npm start
 ```
 
-#### 调用示例
+健康检查：
 
-```
-curl https://<云托管服务域名>/api/count
-```
-
-### `POST /api/count`
-
-更新计数，自增或者清零
-
-#### 请求参数
-
-- `action`：`string` 类型，枚举值
-  - 等于 `"inc"` 时，表示计数加一
-  - 等于 `"clear"` 时，表示计数重置（清零）
-
-##### 请求参数示例
-
-```
-{
-  "action": "inc"
-}
+```bash
+curl http://127.0.0.1:8080/health   # 进程存活，始终 200
+curl http://127.0.0.1:8080/ready    # MySQL 可查询，失败时 503
 ```
 
-#### 响应结果
+本地服务固定监听 `127.0.0.1`，不要改成对外地址。
 
-- `code`：错误码
-- `data`：当前计数值
+## 部署
 
-##### 响应结果示例
+- 代码推送到 `master` 后由云托管自动构建部署。
+- `Dockerfile` 使用 Node 24 多阶段构建，容器内监听 `0.0.0.0:80`。
+- `container.config.json` 仅用于模板初始部署，后续配置以控制台为准。
+- `MYSQL_*` 与微信密钥在云托管控制台环境变量中配置，仓库和镜像内不保存明文。
+- 小游戏端通过 `wx.cloud.callContainer` 走内网调用，默认域名仅用于调试与健康检查。
 
-```json
-{
-  "code": 0,
-  "data": 42
-}
-```
+## 脚本
 
-#### 调用示例
-
-```
-curl -X POST -H 'content-type: application/json' -d '{"action": "inc"}' https://<云托管服务域名>/api/count
-```
-
-## 使用注意
-如果不是通过微信云托管控制台部署模板代码，而是自行复制/下载模板代码后，手动新建一个服务并部署，需要在「服务设置」中补全以下环境变量，才可正常使用，否则会引发无法连接数据库，进而导致部署失败。
-- MYSQL_ADDRESS
-- MYSQL_PASSWORD
-- MYSQL_USERNAME
-以上三个变量的值请按实际情况填写。如果使用云托管内MySQL，可以在控制台MySQL页面获取相关信息。
-
-
-## License
-
-[MIT](./LICENSE)
+- `npm run build`：编译到 `.build/`
+- `npm run typecheck`：仅类型检查
+- `npm start`：运行编译产物
