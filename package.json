@@ -7,13 +7,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node .build/main.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node --test tests/"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "mysql2": "^3.11.0"
+    "chess.js": "1.4.0",
+    "mysql2": "^3.11.0",
+    "unicode-segmenter": "0.17.3"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",
