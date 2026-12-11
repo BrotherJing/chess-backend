@@ -127,7 +127,7 @@ const schema: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS users (
     id ${id} NOT NULL,
     openid VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
-    nickname VARCHAR(255) NULL,
+    nickname TEXT NULL,
     role ENUM('cat','rabbit') NULL,
     version INT NOT NULL DEFAULT 0,
     PRIMARY KEY (id),
